@@ -65,6 +65,24 @@ DOMAIN,ads.wps.cn,REJECT
 
 iOS 上同样可用，规则只依赖域名与路径。
 
+## 可选：云运营位（实验，默认不装）
+
+主插件管的是接口返回的广告数据。但 WPS 首页本身是个网页（CEF），里面的横幅、引导条、活动弹窗由**服务端配置**渲染，不在主插件范围内。
+
+`WPS_CLOUD_OPS.lpx` 是为此单独做的一个插件，主插件不受它影响：
+
+```
+https://cdn.jsdelivr.net/gh/Rbubblee/wps-noad@<sha>/WPS_CLOUD_OPS.lpx
+```
+
+它做的事：在 `woa.wps.cn` / `365.kdocs.cn` / `www.kdocs.cn` 上，把**路径里带** `banner|guide|onboard|activity|promotion|popup|operat|recommend|tips` 的请求返回空。
+
+**为什么单独做一个插件而不是塞进主插件**：它必须给这三个域名开 MitM（解密 HTTPS）。如果 WPS 对这些域名做了证书固定，云文档会直接打不开。把这个风险隔离在一个可独立停用的插件里，出事停它就行，不影响去广告主功能。
+
+**启用前请先确认**：打开一份云文档能正常编辑、保存。能就留着，打不开就停用。
+
+> 这套是按路径关键词拦的，不保证一次命中。如果横幅还在，把 Loon → 请求记录里那条 URL 发我，改成精确匹配。是否生效，看下面「验证」里的第一条。
+
 ## 验证有没有生效
 
 - Loon → 日志 → 筛选 `REJECT`，或看脚本日志里的 `[WPS-NoAd] block docer ...`
