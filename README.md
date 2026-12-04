@@ -58,10 +58,10 @@ DOMAIN,ads.wps.cn,REJECT
 
 ```
 主地址   https://raw.githubusercontent.com/Rbubblee/wps-noad/main/WPS_NOAD.lpx
-备用地址 https://cdn.jsdelivr.net/gh/Rbubblee/wps-noad@__SHA__/WPS_NOAD.lpx
+备用地址 https://cdn.jsdelivr.net/gh/Rbubblee/wps-noad@227b67d/WPS_NOAD.lpx
 ```
 
-备用地址钉在某个提交上（`@__SHA__`），不受 jsDelivr 的 `@main` 缓存滞后影响。
+备用地址钉在某个提交上（`@227b67d`），不受 jsDelivr 的 `@main` 缓存滞后影响。
 
 > **导入后提示「插件不可用，不支持的操作系统」**：这是 `#!system` 字段造成的。本插件已移除该字段（Loon 里不填表示全平台可用），如果还看到这个提示，说明拿到的是旧版，删掉插件重新导入一次。
 >
