@@ -46,10 +46,20 @@ DOMAIN,ads.wps.cn,REJECT
 
 ## 安装
 
-1. Loon → 配置 → 插件 → 右上角 `+` → 粘贴上面的 raw 地址 → 保存
+1. Loon → 配置 → 插件 → 右上角 `+` → 粘贴下面的地址 → 保存
 2. 打开 **MitM** 总开关，并确认证书已安装且被信任（macOS：钥匙串里把 Loon CA 设为「始终信任」）
 3. 打开 **脚本** 全局开关（它和 MitM 是两个独立开关，只开 MitM 不生效）
 4. 退出 WPS 再打开（`⌘Q`，不是关窗口）
+
+```
+主地址   https://raw.githubusercontent.com/Rbubblee/wps-noad/main/WPS_NOAD.lpx
+备用地址 https://cdn.jsdelivr.net/gh/Rbubblee/wps-noad@be8d8ee/WPS_NOAD.lpx
+```
+
+备用地址钉在某个提交上（`@be8d8ee`），不受 jsDelivr 的 `@main` 缓存滞后影响。
+
+> 导入时报「文件 xxx.lpx 不存在」，基本都是**下载没成功**：Loon 先把插件存成临时文件再读，存不下来就报这个。raw.githubusercontent.com 在部分网络下取不到，换上面的备用地址，或者把仓库里的 `WPS_NOAD.lpx` 下载到本地，用「从文件导入」。
+> 报错里的后缀如果显示成 `.ipx`，说明地址被截断或手输错了 —— Loon 只认 `.lpx`。
 
 iOS 上同样可用，规则只依赖域名与路径。
 
