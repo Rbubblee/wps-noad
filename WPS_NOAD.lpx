@@ -29,6 +29,7 @@ http-response ^https?://docer-api\.wps\.cn/proxy/(recom|client-mall|chuangkit|cl
 http-response ^https?://docer-api\.wps\.cn/proxy/docer/partner\.php/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{docer}], tag=稻壳活动弹窗
 http-response ^https?://docer-api\.wps\.cn/deliver/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{docer}], tag=稻壳首页楼层
 http-response ^https?://(pendant|client-mall|recom|chuangkit)\.docer\.wps\.cn/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{docer}], tag=稻壳挂件
+http-response ^https?://clientweb\.docer\.wps\.cn/docer-client-mall/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{docer}], tag=稻壳商城
 
 # ── AI PPT ───────────────────────────────────────────────────
 http-response ^https?://aippt\.wps\.cn/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{aippt}], tag=AI PPT
@@ -50,4 +51,4 @@ http-response ^https?://package\.mac\.wpscdn\.cn/ script-path=https://raw.github
 http-response ^https?://downloader\.wps\.cn/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{update}], tag=静默下载
 
 [MitM]
-hostname = aippt.wps.cn, docer-api.wps.cn, pendant.docer.wps.cn, client-mall.docer.wps.cn, recom.docer.wps.cn, chuangkit.docer.wps.cn, vipapi.wps.cn, tiance.wps.cn, tiance.wpscdn.cn, tiance.kdocs.cn, qpush.wps.cn, msgpush.wps.cn, push.wps.cn, push.psvr.wps.cn, get.wps.cn, package.mac.wpscdn.cn, downloader.wps.cn
+hostname = aippt.wps.cn, docer-api.wps.cn, pendant.docer.wps.cn, client-mall.docer.wps.cn, recom.docer.wps.cn, chuangkit.docer.wps.cn, clientweb.docer.wps.cn, vipapi.wps.cn, tiance.wps.cn, tiance.wpscdn.cn, tiance.kdocs.cn, qpush.wps.cn, msgpush.wps.cn, push.wps.cn, push.psvr.wps.cn, get.wps.cn, package.mac.wpscdn.cn, downloader.wps.cn

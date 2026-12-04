@@ -65,23 +65,32 @@ DOMAIN,ads.wps.cn,REJECT
 
 iOS 上同样可用，规则只依赖域名与路径。
 
-## 可选：云运营位（实验，默认不装）
+## 可选：云运营位（实验）
 
-主插件管的是接口返回的广告数据。但 WPS 首页本身是个网页（CEF），里面的横幅、引导条、活动弹窗由**服务端配置**渲染，不在主插件范围内。
+主插件管的是接口返回的广告数据。而 WPS 首页上那几样东西——顶部「设置文件自动上云」横幅、「管理后台」按钮、左侧栏的稻壳和 AI PPT 图标——走的是另一套：**服务端下发的运营配置**。
 
-`WPS_CLOUD_OPS.lpx` 是为此单独做的一个插件，主插件不受它影响：
+`WPS_CLOUD_OPS.lpx` 专门处理这套，主插件不受影响：
 
 ```
 https://cdn.jsdelivr.net/gh/Rbubblee/wps-noad@<sha>/WPS_CLOUD_OPS.lpx
 ```
 
-它做的事：在 `woa.wps.cn` / `365.kdocs.cn` / `www.kdocs.cn` 上，把**路径里带** `banner|guide|onboard|activity|promotion|popup|operat|recommend|tips` 的请求返回空。
+依据是真实抓包（`tests/fixtures/` 里存了原始响应）：
 
-**为什么单独做一个插件而不是塞进主插件**：它必须给这三个域名开 MitM（解密 HTTPS）。如果 WPS 对这些域名做了证书固定，云文档会直接打不开。把这个风险隔离在一个可独立停用的插件里，出事停它就行，不影响去广告主功能。
+| 界面元素 | 真实来源 | 处理方式 |
+| --- | --- | --- |
+| 顶部蓝条 | `plus.wps.cn/ops/opsd/api/v1/policy?window_key=recentlist_top_banner` | 返回空 `data` |
+| 管理后台按钮 | 同接口，`window_key=dystartpage_operationmenu_leftbutton2` | 返回空 `data` |
+| 左栏稻壳 / AI PPT | `plussvr.wps.cn/cmgr/v1/companies/<id>/configs/navigationbar` | 从下发列表里删掉 `docer`、`wpsaippt` 两项 |
+| 各类首页弹窗 / 活动面板 | 同 policy 接口的 `home_left_pop`、`pc_right_panel_activity` 等 | 返回空 `data` |
 
-**启用前请先确认**：打开一份云文档能正常编辑、保存。能就留着，打不开就停用。
+关键点：返回的不是随便的空 `{}`，而是**服务端「今天没有活动」时的那种标准空包**（`{"data":[],"kernel_version":"V3","total":0,...}`）。客户端拿到的和「运营没投」一模一样，所以不会报错、不会重试。
 
-> 这套是按路径关键词拦的，不保证一次命中。如果横幅还在，把 Loon → 请求记录里那条 URL 发我，改成精确匹配。是否生效，看下面「验证」里的第一条。
+`visibility_*` 系列（AI 功能可见性）明确不动，已写进测试反例。
+
+**要开 MitM 的域名**：`plus.wps.cn`、`plussvr.wps.cn`。这两个域名承载运营位与企业配置，不涉及云文档存取；万一出问题，停用这个插件即可，主插件照常工作。
+
+侧栏要删哪些 app 在 `Script/wps_ops.js` 顶部的 `NAV_REMOVE` 里，自己加就行（比如想连「应用」一起删，写 `['docer','wpsaippt','appcenter']`）。
 
 ## 验证有没有生效
 

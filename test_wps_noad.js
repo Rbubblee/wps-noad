@@ -29,10 +29,8 @@ const cases = [
   ['https://vipapi.wps.cn/vas_label_svr/v1/vip/recommend', 'BLOCK', '会员推荐'],
   ['https://tiance.wps.cn/api/market/activity', 'BLOCK', '埋点上报'],
   ['https://qpush.wps.cn/push/v1', 'BLOCK', '营销推送'],
-  // 云运营位（可选插件）
-  ['https://woa.wps.cn/api/v1/home/banner/list', 'BLOCK', '首页运营横幅'],
-  ['https://365.kdocs.cn/api/guide/cloudsync/popup', 'BLOCK', '云同步引导条'],
-  ['https://www.kdocs.cn/api/v3/activity/promotion', 'BLOCK', '活动推荐'],
+  // 稻壳商城页面（真实抓包路径）
+  ['https://clientweb.docer.wps.cn/docer-client-mall/ssr/?version=12.1', 'BLOCK', '稻壳商城页'],
   // —— 以下必须放行，否则会破坏正常功能 ——
   ['https://docer-api.wps.cn/download/v2/adapter/batch/', 'PASS', '模板下载（必须放行）'],
   ['https://docer-api.wps.cn/tools/generator/cover/gen', 'PASS', '封面生成'],
@@ -43,6 +41,7 @@ const cases = [
   ['https://www.kdocs.cn/api/v3/office/file', 'PASS', '金山文档'],
   ['https://365.kdocs.cn/api/v3/file/list', 'PASS', '365 文件列表（必须放行）'],
   ['https://woa.wps.cn/api/im/messages', 'PASS', '协作消息（必须放行）'],
+  ['https://clientweb.docer.wps.cn/docer-client-tpl/list', 'PASS', '稻壳模板列表（必须放行）'],
   ['https://www.kdocs.cn/api/v3/notice/list', 'PASS', '通知列表（必须放行）'],
   ['https://get.wps.cn/checkupdate?x=1', 'BLOCK', '更新检查（开关打开时）'],
 ];
@@ -100,8 +99,7 @@ const targets = [
   ['https://tiance.wps.cn/api/market/activity', '埋点'],
   ['https://qpush.wps.cn/x', '推送'],
   ['https://get.wps.cn/checkupdate', '更新'],
-  ['https://woa.wps.cn/api/v1/home/banner/list', '云运营位-横幅'],
-  ['https://365.kdocs.cn/api/guide/popup', '云运营位-引导'],
+  ['https://clientweb.docer.wps.cn/docer-client-mall/ssr/', '稻壳商城'],
 ];
 let lineFail = 0;
 for (const [url, desc] of targets) {

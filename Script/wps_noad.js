@@ -15,11 +15,6 @@
 
 // 匹配表：从上到下命中即止，mode 与插件里的开关同名。
 var ROUTES = [
-  // ── 云下发的运营位 / 引导条（可选插件 WPS_CLOUD_OPS.lpx 使用）──
-  // 首页是 CEF 网页，横幅由服务端配置接口下发，路径里通常带这些词。
-  // 只匹配「路径」，json/js/css/图片等静态资源不受影响。
-  { mode: 'cloud', re: /^https?:\/\/(woa\.wps\.cn|365\.kdocs\.cn|www\.kdocs\.cn)\/[^?#]*(banner|guide|onboard|activity|promotion|popup|operat|recommend|tips)[^?#]*/i },
-
   // ── AI PPT / AI 建站 ──────────────────────────────────────
   // 注意：aippt.wps.cn 是整页 Web 应用（给空 HTML），
   //       docer 的 /proxy/ippt 是 JSON 接口（给 {}），两者不能混。
@@ -34,6 +29,8 @@ var ROUTES = [
   { mode: 'docer', re: /^https?:\/\/docer-api\.wps\.cn\/proxy\/docer\/partner\.php\/(client-activity-popup|api\/startup)/i },
   { mode: 'docer', re: /^https?:\/\/docer-api\.wps\.cn\/deliver\/(page|meta|topic)\/v1\/(floor|rec)(\/|$|\?)/i },
   { mode: 'docer', re: /^https?:\/\/(pendant|client-mall|recom|chuangkit)\.docer\.wps\.cn(\/|$)/i },
+  // 稻壳商城页面（真实抓包确认：clientweb.docer.wps.cn/docer-client-mall/ssr/）
+  { mode: 'docer', re: /^https?:\/\/clientweb\.docer\.wps\.cn\/docer-client-mall(\/|$|\?)/i },
 
   // ── 会员 / 付费转化位 ────────────────────────────────────
   { mode: 'vip', re: /^https?:\/\/vipapi\.wps\.cn\/vas_label_svr\/v1\/vip\/recommend(\/|$|\?)/i },
