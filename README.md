@@ -1,6 +1,8 @@
 # WPS 去广告 · Loon 插件
 
-给 macOS / iOS 上的 WPS Office 掐掉推广位。规则不是从网上抄的名单，而是从本机 `wpsoffice.app`（3.1 GB）里反查出来的真实域名与接口路径 —— 扫出 596 个域名后筛出推广相关的那些，再按**路径**精确匹配。
+给 macOS / iOS 上的 WPS Office 掐掉推广位。规则不是从网上抄的名单，也不是猜的：域名来自本机 `wpsoffice.app`（3.1 GB）的字符串反查（596 个域名里筛出来的），界面运营位来自真实抓包（原始响应存在 `tests/fixtures/`）。
+
+一个插件管两层：**接口里的广告数据**，和**服务端下发的运营位**。
 
 ```
 https://raw.githubusercontent.com/Rbubblee/wps-noad/main/WPS_NOAD.lpx
@@ -12,11 +14,12 @@ Loon 是代理层工具，只能改网络。所以：
 
 | 能做 | 做不到 |
 | --- | --- |
-| 拦掉广告接口，客户端拿不到广告配置 | 删掉客户端里写死的「AI PPT」按钮、稻壳图标 |
-| 让活动弹窗/首页推荐楼层返回空 | 关掉 WPS 的后台进程、常驻服务 |
-| 停止埋点上报与营销推送 | 改本地弹窗的文案（那在安装包里） |
+| 拦掉广告接口，客户端拿不到广告配置 | 关掉 WPS 的后台进程、常驻服务 |
+| 让活动弹窗/首页推荐楼层返回空 | 改本地弹窗的文案（那在安装包里） |
+| 停止埋点上报与营销推送 | 改客户端写死的界面结构与样式 |
+| 清掉服务端下发的横幅/按钮，并删掉侧栏的稻壳与 AI PPT 图标 | — |
 
-换句话说：**网络来的广告能清干净，本地画上去的入口只能淡化不能消失。** 挡住接口后，很多入口点进去是空白页，不再有内容。
+第三行那个「图标」值得单独说一句：**侧栏不是写死的**，是 `navigationbar` 配置下发的一项项 app。插件把这个配置里 `docer`、`wpsaippt` 两项删掉再返回，图标就不出现了——这不是障眼法，是真的从数据源上去掉了。
 
 ## 会被拦什么
 
@@ -28,6 +31,8 @@ Loon 是代理层工具，只能改网络。所以：
 | 埋点上报 | 开 | `tiance.wps.cn` / `tiance.wpscdn.cn` / `tiance.kdocs.cn` |
 | 营销推送 | 开 | `qpush` / `msgpush` / `push` / `push.psvr` |
 | 后台更新 | **关** | `get.wps.cn`、`package.mac.wpscdn.cn`、`downloader.wps.cn` |
+| 云运营位 | 开 | `plus.wps.cn` policy 接口里的横幅、管理后台按钮、首页弹窗与活动面板 |
+| 侧栏精简 | 开 | `plussvr.wps.cn` 的 navigationbar 配置里，移除 `docer`、`wpsaippt` 两项 |
 
 另外这四条不受开关控制，永远拦（纯广告域，拦了不影响任何功能）：
 
@@ -40,7 +45,7 @@ DOMAIN,ads.wps.cn,REJECT
 
 ## 明确不碰的东西
 
-模板搜索、模板预览、模板下载、封面生成、美化预览、账号登录、云文档、金山文档、协作。测试里有反例专门盯着这几条，跑 `node test_wps_noad.js` 会验证它们必须放行。
+模板搜索、模板预览、模板下载、封面生成、美化预览、账号登录、云文档、金山文档、协作，以及运营接口里的 `visibility_*` 系列（AI 功能可见性开关）。测试里有反例专门盯着这几条，跑 `node test_wps_noad.js` 会验证它们必须放行。
 
 > 稻壳是 WPS 的模板库，既是功能也是广告位。所以这里不整段封 `docer-api.wps.cn`，只封 `/proxy/recom` 这类推广接口 —— 模板照样能搜能下，只是不再给你推「猜你喜欢」。
 
@@ -53,10 +58,10 @@ DOMAIN,ads.wps.cn,REJECT
 
 ```
 主地址   https://raw.githubusercontent.com/Rbubblee/wps-noad/main/WPS_NOAD.lpx
-备用地址 https://cdn.jsdelivr.net/gh/Rbubblee/wps-noad@9b389ae/WPS_NOAD.lpx
+备用地址 https://cdn.jsdelivr.net/gh/Rbubblee/wps-noad@__SHA__/WPS_NOAD.lpx
 ```
 
-备用地址钉在某个提交上（`@9b389ae`），不受 jsDelivr 的 `@main` 缓存滞后影响。
+备用地址钉在某个提交上（`@__SHA__`），不受 jsDelivr 的 `@main` 缓存滞后影响。
 
 > **导入后提示「插件不可用，不支持的操作系统」**：这是 `#!system` 字段造成的。本插件已移除该字段（Loon 里不填表示全平台可用），如果还看到这个提示，说明拿到的是旧版，删掉插件重新导入一次。
 >
@@ -65,32 +70,25 @@ DOMAIN,ads.wps.cn,REJECT
 
 iOS 上同样可用，规则只依赖域名与路径。
 
-## 可选：云运营位（实验）
+## 云运营位是怎么实现的
 
-主插件管的是接口返回的广告数据。而 WPS 首页上那几样东西——顶部「设置文件自动上云」横幅、「管理后台」按钮、左侧栏的稻壳和 AI PPT 图标——走的是另一套：**服务端下发的运营配置**。
+首页那几样东西——顶部「设置文件自动上云」横幅、「管理后台」按钮、左栏稻壳和 AI PPT 图标——走的是**服务端下发的运营配置**，跟广告接口不是一套。原始响应长这样（`tests/fixtures/banner.json`）：
 
-`WPS_CLOUD_OPS.lpx` 专门处理这套，主插件不受影响：
-
+```json
+{"data":[{"key":"text","value":"设置文件自动上云，关键数据自动备份，文件资产永不丢失"}],
+ "policy_name":"【上云引导】最近列表banner","total":6}
 ```
-https://cdn.jsdelivr.net/gh/Rbubblee/wps-noad@<sha>/WPS_CLOUD_OPS.lpx
-```
-
-依据是真实抓包（`tests/fixtures/` 里存了原始响应）：
 
 | 界面元素 | 真实来源 | 处理方式 |
 | --- | --- | --- |
 | 顶部蓝条 | `plus.wps.cn/ops/opsd/api/v1/policy?window_key=recentlist_top_banner` | 返回空 `data` |
 | 管理后台按钮 | 同接口，`window_key=dystartpage_operationmenu_leftbutton2` | 返回空 `data` |
-| 左栏稻壳 / AI PPT | `plussvr.wps.cn/cmgr/v1/companies/<id>/configs/navigationbar` | 从下发列表里删掉 `docer`、`wpsaippt` 两项 |
-| 各类首页弹窗 / 活动面板 | 同 policy 接口的 `home_left_pop`、`pc_right_panel_activity` 等 | 返回空 `data` |
+| 左栏稻壳 / AI PPT | `plussvr.wps.cn/cmgr/v1/companies/<id>/configs/navigationbar` | 从下发列表里删掉 `docer`、`wpsaippt` |
+| 首页弹窗 / 活动面板 | 同 policy 接口的 `home_left_pop`、`pc_right_panel_activity` 等 | 返回空 `data` |
 
 关键点：返回的不是随便的空 `{}`，而是**服务端「今天没有活动」时的那种标准空包**（`{"data":[],"kernel_version":"V3","total":0,...}`）。客户端拿到的和「运营没投」一模一样，所以不会报错、不会重试。
 
-`visibility_*` 系列（AI 功能可见性）明确不动，已写进测试反例。
-
-**要开 MitM 的域名**：`plus.wps.cn`、`plussvr.wps.cn`。这两个域名承载运营位与企业配置，不涉及云文档存取；万一出问题，停用这个插件即可，主插件照常工作。
-
-侧栏要删哪些 app 在 `Script/wps_ops.js` 顶部的 `NAV_REMOVE` 里，自己加就行（比如想连「应用」一起删，写 `['docer','wpsaippt','appcenter']`）。
+要加要删的运营位 key 在 `Script/wps_noad.js` 顶部的 `KILL_KEYS`，侧栏要删的 app 在 `NAV_REMOVE`。
 
 ## 验证有没有生效
 
@@ -121,9 +119,10 @@ https://cdn.jsdelivr.net/gh/Rbubblee/wps-noad@<sha>/WPS_CLOUD_OPS.lpx
 ## 文件
 
 ```
-WPS_NOAD.lpx          插件本体，Loon 直接订阅这个
-Script/wps_noad.js    拦截逻辑，返回 200 + {} 而不是断连
-test_wps_noad.js      本地测试：命中用例 + 必须放行的反例
+WPS_NOAD.lpx          插件本体（唯一一个），Loon 订阅这个
+Script/wps_noad.js    全部拦截逻辑：广告接口 / 云运营位 / 侧栏配置
+test_wps_noad.js      本地测试，含必须放行的反例
+tests/fixtures/       真实抓包的原始响应，测试拿它当样本
 images/wps_noad.png   图标，取自本机 WPS 安装包里的 wpsoffice.icns
 ```
 
