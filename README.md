@@ -85,6 +85,7 @@ iOS 上同样可用，规则只依赖域名与路径。
 WPS_NOAD.lpx          插件本体，Loon 直接订阅这个
 Script/wps_noad.js    拦截逻辑，返回 200 + {} 而不是断连
 test_wps_noad.js      本地测试：命中用例 + 必须放行的反例
+images/wps_noad.png   图标，取自本机 WPS 安装包里的 wpsoffice.icns
 ```
 
 ## 免责

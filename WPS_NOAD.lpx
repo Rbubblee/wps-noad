@@ -1,6 +1,7 @@
 #!name = WPS Office 去广告
 #!desc = 掐掉 WPS 的推广位：广告投放落地页与广告中心、稻壳推荐/商城/活动弹窗/挂件、AI PPT 入口、会员转化推荐、埋点上报、营销推送，以及（可选）后台更新与静默下载。规则按「接口路径」而不是整段域名匹配，模板搜索、云文档、登录、协作等正常功能不受影响；每个开关可单独关掉。
 #!author = Rbubblee
+#!icon = https://cdn.jsdelivr.net/gh/Rbubblee/wps-noad@main/images/wps_noad.png
 #!homepage = https://github.com/Rbubblee/wps-noad
 #!system = macOS,iOS
 #!system_version = 12
