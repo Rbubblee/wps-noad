@@ -1,0 +1,92 @@
+# WPS 去广告 · Loon 插件
+
+给 macOS / iOS 上的 WPS Office 掐掉推广位。规则不是从网上抄的名单，而是从本机 `wpsoffice.app`（3.1 GB）里反查出来的真实域名与接口路径 —— 扫出 596 个域名后筛出推广相关的那些，再按**路径**精确匹配。
+
+```
+https://raw.githubusercontent.com/Rbubblee/wps-noad/main/WPS_NOAD.lpx
+```
+
+## 先说清楚 Loon 能做什么、不能做什么
+
+Loon 是代理层工具，只能改网络。所以：
+
+| 能做 | 做不到 |
+| --- | --- |
+| 拦掉广告接口，客户端拿不到广告配置 | 删掉客户端里写死的「AI PPT」按钮、稻壳图标 |
+| 让活动弹窗/首页推荐楼层返回空 | 关掉 WPS 的后台进程、常驻服务 |
+| 停止埋点上报与营销推送 | 改本地弹窗的文案（那在安装包里） |
+
+换句话说：**网络来的广告能清干净，本地画上去的入口只能淡化不能消失。** 挡住接口后，很多入口点进去是空白页，不再有内容。
+
+## 会被拦什么
+
+| 开关 | 默认 | 拦的东西 |
+| --- | --- | --- |
+| 稻壳推广 | 开 | `/proxy/recom`、`/proxy/client-mall`、`/proxy/chuangkit`、`/proxy/client/pay_pop`、`client-activity-popup`、`api/startup`、`/deliver/page|meta|topic/v1/{floor,rec}`、`pendant/client-mall/recom/chuangkit.docer.wps.cn` |
+| AI PPT | 开 | `aippt.wps.cn` 整站（返回空页）、`docer-api.wps.cn/proxy/ippt` |
+| 会员推荐 | 开 | `vipapi.wps.cn/vas_label_svr/v1/vip/recommend`、`vipapi.wps.cn/web/docerpay` |
+| 埋点上报 | 开 | `tiance.wps.cn` / `tiance.wpscdn.cn` / `tiance.kdocs.cn` |
+| 营销推送 | 开 | `qpush` / `msgpush` / `push` / `push.psvr` |
+| 后台更新 | **关** | `get.wps.cn`、`package.mac.wpscdn.cn`、`downloader.wps.cn` |
+
+另外这四条不受开关控制，永远拦（纯广告域，拦了不影响任何功能）：
+
+```
+DOMAIN,abp.wps.cn,REJECT    # 广告投放落地页，路径形如 /p/wps/enter/AK20240408NYIIXB
+DOMAIN,adc.wps.cn,REJECT    # 广告中心接口
+DOMAIN,ad.wps.cn,REJECT     # 历史域兜底
+DOMAIN,ads.wps.cn,REJECT
+```
+
+## 明确不碰的东西
+
+模板搜索、模板预览、模板下载、封面生成、美化预览、账号登录、云文档、金山文档、协作。测试里有反例专门盯着这几条，跑 `node test_wps_noad.js` 会验证它们必须放行。
+
+> 稻壳是 WPS 的模板库，既是功能也是广告位。所以这里不整段封 `docer-api.wps.cn`，只封 `/proxy/recom` 这类推广接口 —— 模板照样能搜能下，只是不再给你推「猜你喜欢」。
+
+## 安装
+
+1. Loon → 配置 → 插件 → 右上角 `+` → 粘贴上面的 raw 地址 → 保存
+2. 打开 **MitM** 总开关，并确认证书已安装且被信任（macOS：钥匙串里把 Loon CA 设为「始终信任」）
+3. 打开 **脚本** 全局开关（它和 MitM 是两个独立开关，只开 MitM 不生效）
+4. 退出 WPS 再打开（`⌘Q`，不是关窗口）
+
+iOS 上同样可用，规则只依赖域名与路径。
+
+## 验证有没有生效
+
+- Loon → 日志 → 筛选 `REJECT`，或看脚本日志里的 `[WPS-NoAd] block docer ...`
+- 打开 WPS 的稻壳/首页，原来的活动弹窗、推荐楼层应该变成空白
+- 想确认某条规则到底拦没拦：Loon → 请求记录 → 按域名过滤，看命中策略
+
+## 出问题怎么退
+
+单个开关关掉即可，不用删插件。如果整个 WPS 都不正常了（比如某个接口被误拦），把 `[MitM]` 里对应域名删掉，或直接停用插件 —— 所有改动都在网络层，不会在本地留下任何东西。
+
+## 已知限制
+
+- **WPS 若开了证书固定（pinning）**，被 MitM 的域名会直接握手失败。表现是「接口 100% 失败」而不是「被拦截」，效果上等价于屏蔽，但那几个域名的功能会一起没。
+- 客户端如果对空 JSON 做了强校验，个别位置可能显示「加载失败」而不是空白 —— 这种情况把对应开关关掉就行。
+- 「后台更新」默认关闭是有原因的：`get.wps.cn` 同时承载反馈页和其他入口，全拦会连带影响。
+
+## 维护
+
+想加新规则，按这个顺序来：
+
+1. 打开 WPS，复现你要去掉的广告
+2. Loon → 请求记录，找那条请求的域名与路径
+3. 路径级能区分开就加到 `Script/wps_noad.js` 的 `ROUTES` 里（优先），整域都是广告才加到 `.lpx` 的 `[Rule]`
+4. 跑 `node test_wps_noad.js`，确认新规则命中、且没误伤反例
+5. 同时更新 `.lpx` 里对应的 `[Script]` 行正则与 `[MitM]` hostname —— 少一个脚本就不会被触发
+
+## 文件
+
+```
+WPS_NOAD.lpx          插件本体，Loon 直接订阅这个
+Script/wps_noad.js    拦截逻辑，返回 200 + {} 而不是断连
+test_wps_noad.js      本地测试：命中用例 + 必须放行的反例
+```
+
+## 免责
+
+只做本地网络拦截，不改 WPS 任何文件。WPS 更新后接口可能变，规则会失效，属正常现象，按上面「维护」一节补规则即可。

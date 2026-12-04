@@ -1,0 +1,55 @@
+#!name = WPS Office 去广告
+#!desc = 掐掉 WPS 的推广位：广告投放落地页与广告中心、稻壳推荐/商城/活动弹窗/挂件、AI PPT 入口、会员转化推荐、埋点上报、营销推送，以及（可选）后台更新与静默下载。规则按「接口路径」而不是整段域名匹配，模板搜索、云文档、登录、协作等正常功能不受影响；每个开关可单独关掉。
+#!author = Rbubblee
+#!homepage = https://github.com/Rbubblee/wps-noad
+#!system = macOS,iOS
+#!system_version = 12
+#!loon_version = 3.3.8(932)
+#!date = 2026-12-04
+#!tag = 去广告,WPS,办公
+
+[Argument]
+docer = switch,true,tag=稻壳推广,desc=推荐位、商城弹窗、活动弹窗、挂件。模板搜索/预览/下载不受影响
+aippt = switch,true,tag=AI PPT,desc=AI PPT 与 iPPT 入口，命中后页面留空
+vip = switch,true,tag=会员推荐,desc=会员升级推荐位与「稻壳付费」引导页
+track = switch,true,tag=埋点上报,desc=天策埋点与推广活动回传。关掉只是不再上报，功能不受影响
+push = switch,true,tag=营销推送,desc=营销推送通道（qpush/msgpush/push）
+update = switch,false,tag=后台更新,desc=更新检查与静默下载。默认关闭，因为会连带影响「检查更新」与反馈入口
+
+[Rule]
+# 纯广告域，无论哪个开关都拦：广告投放落地页（abp 后面跟的都是 AK 开头的活动位）
+DOMAIN,abp.wps.cn,REJECT
+# 广告中心接口，客户端拉不到广告配置就等于没有广告
+DOMAIN,adc.wps.cn,REJECT
+# 历史遗留的广告域，兜底
+DOMAIN,ad.wps.cn,REJECT
+DOMAIN,ads.wps.cn,REJECT
+
+[Script]
+# ── 稻壳推广位 ────────────────────────────────────────────────
+http-response ^https?://docer-api\.wps\.cn/proxy/(recom|client-mall|chuangkit|client/pay_pop) script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{docer}], tag=稻壳推广
+http-response ^https?://docer-api\.wps\.cn/proxy/docer/partner\.php/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{docer}], tag=稻壳活动弹窗
+http-response ^https?://docer-api\.wps\.cn/deliver/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{docer}], tag=稻壳首页楼层
+http-response ^https?://(pendant|client-mall|recom|chuangkit)\.docer\.wps\.cn/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{docer}], tag=稻壳挂件
+
+# ── AI PPT ───────────────────────────────────────────────────
+http-response ^https?://aippt\.wps\.cn/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{aippt}], tag=AI PPT
+http-response ^https?://docer-api\.wps\.cn/proxy/ippt script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{aippt}], tag=AI PPT 接口
+
+# ── 会员转化位 ───────────────────────────────────────────────
+http-response ^https?://vipapi\.wps\.cn/(vas_label_svr/v1/vip/recommend|web/docerpay) script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{vip}], tag=会员推荐
+
+# ── 埋点上报 ─────────────────────────────────────────────────
+http-response ^https?://tiance\.(wps\.cn|wpscdn\.cn|kdocs\.cn)/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{track}], tag=埋点上报
+
+# ── 营销推送 ─────────────────────────────────────────────────
+http-response ^https?://(qpush|msgpush)\.wps\.cn/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{push}], tag=营销推送
+http-response ^https?://push\.(wps\.cn|psvr\.wps\.cn)/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{push}], tag=营销推送
+
+# ── 后台更新（默认关闭）──────────────────────────────────────
+http-response ^https?://get\.wps\.cn/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{update}], tag=更新检查
+http-response ^https?://package\.mac\.wpscdn\.cn/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{update}], tag=更新包下载
+http-response ^https?://downloader\.wps\.cn/ script-path=https://raw.githubusercontent.com/Rbubblee/wps-noad/main/Script/wps_noad.js, requires-body=true, argument=[{update}], tag=静默下载
+
+[MitM]
+hostname = aippt.wps.cn, docer-api.wps.cn, pendant.docer.wps.cn, client-mall.docer.wps.cn, recom.docer.wps.cn, chuangkit.docer.wps.cn, vipapi.wps.cn, tiance.wps.cn, tiance.wpscdn.cn, tiance.kdocs.cn, qpush.wps.cn, msgpush.wps.cn, push.wps.cn, push.psvr.wps.cn, get.wps.cn, package.mac.wpscdn.cn, downloader.wps.cn
